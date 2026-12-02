@@ -952,6 +952,8 @@ function renderRnd(s) {
   el.innerHTML = `<div class="card" style="margin-top:12px">
       <div class="${d.running ? "good" : ""}">${d.running ? `${esc(whoOf(ROOMS.find((x) => x.id === "rnd"), s))} is scouting what is popular right now (a few minutes)…` : d.updated ? `Last scouted ${dayLabel(d.updated)}.` : "R&D has not scouted yet."}
         ${d.ideas.length} ideas are waiting for Research${d.used ? `, and ${d.used} video${d.used === 1 ? " was" : "s were"} made from R&D ideas` : ""}.</div>
+      ${d.daily_min ? `<div style="margin-top:8px"><b>Company rule:</b> at least ${d.daily_min} video${d.daily_min === 1 ? "" : "s"} a day must be made from one of these ideas.</div>` : ""}
+      ${d.used_list && d.used_list.length ? `<div style="margin-top:8px"><b>Made from R&D ideas:</b> ${d.used_list.map((u) => esc(u.topic) + (u.idea && u.idea !== u.topic ? ` <span class="sub">(from “${esc(u.idea)}”)</span>` : "")).join(" · ")}</div>` : ""}
       <div class="meta">R&D searches the web for popular short "What if" and science videos, writes down the formula behind them, and proposes new ideas for our channel. It copies the formula, never a title, script or art. Every idea still goes through Script Writing and Compliance.</div>
       ${ordersFor(s, "rnd").length ? `<div style="margin-top:10px"><b>Orders from the CEO:</b> ${ordersFor(s, "rnd").map(esc).join(" · ")}</div>` : ""}
       ${canRun ? `<div class="row" style="margin-top:12px"><button class="primary" data-rnd-run ${d.running ? "disabled" : ""}>${d.running ? "Scouting…" : "Scout now"}</button></div>` : ""}
