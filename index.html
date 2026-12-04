@@ -927,16 +927,28 @@ function renderOrders(s) {
   ordersKey = key;
   const can = typeof CAN_WRITE !== "undefined" && CAN_WRITE;
   const item = (x) => `<div><b>“${esc(x.text)}”</b><time>${esc(dayLabel(x.created))}${x.reply ? ` · Claude: ${esc(x.reply)}` : ""}</time>
-    ${x.routes.map((r) => `<div style="margin-top:6px"><span class="badge ${r.auto ? "made" : ""}">${esc(deptName(r.dept))}</span>${r.auto ? "" : ` <span class="sub">not automatic: needs a settings change</span>`} ${esc(r.instruction)}</div>`).join("")}
+    ${x.routes.filter((r) => r.auto).map((r) => `<div style="margin-top:6px"><span class="badge made">${esc(deptName(r.dept))}</span> <span class="sub">applied in every video:</span> ${esc(r.instruction)}</div>`).join("")}
+    ${x.open && !x.done ? `<div style="margin-top:6px"><span class="badge running">Waiting</span> <span class="sub">part of this is on the waiting list above.</span></div>` : ""}
     ${can ? `<div class="row" style="margin-top:8px"><button data-order-cancel="${esc(x.id)}">Cancel this order</button></div>` : ""}</div>`;
+  const waitItem = (x) => `<div><b>“${esc(x.text)}”</b><time>${esc(dayLabel(x.created))}${x.reply ? ` · Claude: ${esc(x.reply)}` : ""}</time>
+    ${x.needs_code ? `<div style="margin-top:6px"><span class="badge running">Needs a code change</span> ${esc(x.needs_code)}</div>` : ""}
+    ${x.routes.filter((r) => !r.auto).map((r) => `<div style="margin-top:6px"><span class="badge running">Needs a settings change</span> ${esc(deptName(r.dept))}: ${esc(r.instruction)}</div>`).join("")}
+    ${can ? `<div class="row" style="margin-top:8px"><button data-order-cancel="${esc(x.id)}">Drop this request</button></div>` : ""}</div>`;
+  const doneItem = (x) => `<div><b>“${esc(x.text)}”</b><time>${esc(dayLabel(x.created))}</time>
+    <div style="margin-top:6px"><span class="badge posted">Done</span> ${esc(x.done.note || "The change was made.")}</div></div>`;
+  const waitingList = o.waiting || [], doneList = o.done || [];
   el.innerHTML = `<div class="card" style="margin-top:14px"><h3 style="margin:0 0 6px;font-size:16px">Tell Claude, your assistant</h3>
-      <div class="sub">Write feedback in your own words. Claude works out which departments it is for, gives each one a clear order, and they follow it in every video until you cancel it.</div>
+      <div class="sub">Write feedback in your own words. Claude works out which departments it is for, gives each one a clear order, and they follow it in every video until you cancel it. Anything a department can't do by itself goes on the waiting list below, and stays there until it is done.</div>
       ${can ? `<textarea id="orderText" rows="3" maxlength="800" placeholder="For example: I want more videos about space, and make the jokes sillier." style="width:100%;margin-top:10px;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical"></textarea>
         <div class="row" style="margin-top:8px"><button class="primary" data-order-send ${o.pending ? "disabled" : ""}>${o.pending ? "Claude is delivering…" : "Send to the company"}</button></div>`
         : `<div class="meta">Orders are given from the tracker on the Mac.</div>`}
       ${o.pending ? `<div class="meta">Delivering: “${esc(o.pending)}”</div>` : ""}
       ${o.last_reply ? `<div class="meta">Claude on “${esc(o.last_reply.text)}”: ${esc(o.last_reply.reply)}</div>` : ""}
     </div>
+    <div class="card" style="margin-top:12px"><h3 style="margin:0 0 4px;font-size:16px">Waiting list (${waitingList.length})</h3>
+      <div class="sub" style="margin-bottom:10px">Feedback that needs a settings or code change. It is not in the videos yet. Claude Code picks these up in your next chat session.</div>
+      <div class="feed">${waitingList.map(waitItem).join("") || `<span class="sub">Nothing is waiting.</span>`}</div>
+      ${doneList.length ? `<h3 style="margin:16px 0 10px;font-size:16px">Done lately</h3><div class="feed">${doneList.map(doneItem).join("")}</div>` : ""}</div>
     <div class="card" style="margin-top:12px"><h3 style="margin:0 0 10px;font-size:16px">Standing orders (${o.list.length})</h3>
       <div class="feed">${o.list.map(item).join("") || `<span class="sub">None yet. Everything you send above is kept here until you cancel it.</span>`}</div></div>`;
   if (draft && el.querySelector("textarea")) el.querySelector("textarea").value = draft;
