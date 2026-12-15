@@ -159,8 +159,8 @@ table.perf a { color: inherit; }
 #officeMap .moon { opacity: 0; transition: opacity 2.5s ease; font-size: 46px; }
 #officeMap.night .moon { opacity: 1; }
 #officeMap .lrug { opacity: .3; }
-#officeMap.noanim .agent, #officeMap.noanim #pkg { transition: none; }
-#officeMap #pkg { transition: transform 1.8s ease-in-out, opacity .4s; font-size: 24px; }
+#officeMap.noanim .agent, #officeMap.noanim #pkg, #officeMap.noanim #pkg2 { transition: none; }
+#officeMap #pkg, #officeMap #pkg2 { transition: transform 1.8s ease-in-out, opacity .4s; font-size: 24px; }
 #officeMap .pose { transition: transform .45s ease; }
 #officeMap .bub { display: none; font-size: 15px; text-anchor: middle; }
 #officeMap .cig, #officeMap .puffs, #officeMap .shut { display: none; }
@@ -756,7 +756,7 @@ function buildOffice(s) {
   const rooms = areas.sort((a, b) => a[0] - b[0]).map((a) => a[1]).join("");
   $("#office").innerHTML = `<div class="office-wrap"><div class="office-banner" id="officeBanner"></div>
     <div class="office-scroll"><svg id="officeMap" class="noanim" viewBox="0 0 1860 1050" role="img" aria-label="The office: each department's room and its agent">
-      ${shell}${rooms}<g pointer-events="none">${hallDecor}${exitDoor}${ROOMS.map((r, i) => sign(...r.z, `${r.from != null ? `${i - 3}. ` : ""}${r.name}`, r.color)).join("")}${sign(lx, ly, lw, lh, "Coffee lounge", "#2f8a4d")}${sign(...GAME, "Game room", "#6d28d9")}${sign(...NAP, "Nap room", "#0369a1")}${sign(...SMOKE, "Smoking area", "#475569")}</g><text id="pkg" x="-12" y="8" opacity="0">🎬</text>${ROOMS.map((r) => teams[r.id].map((_, k) => agent(r, k)).join("")).join("")}${night}
+      ${shell}${rooms}<g pointer-events="none">${hallDecor}${exitDoor}${ROOMS.map((r, i) => sign(...r.z, `${r.from != null ? `${i - 3}. ` : ""}${r.name}`, r.color)).join("")}${sign(lx, ly, lw, lh, "Coffee lounge", "#2f8a4d")}${sign(...GAME, "Game room", "#6d28d9")}${sign(...NAP, "Nap room", "#0369a1")}${sign(...SMOKE, "Smoking area", "#475569")}</g><text id="pkg" x="-12" y="8" opacity="0">🎬</text><text id="pkg2" x="-12" y="8" opacity="0">🧪</text>${ROOMS.map((r) => teams[r.id].map((_, k) => agent(r, k)).join("")).join("")}${night}
     </svg></div><div class="room-chips" id="roomChips"></div></div>`;
   for (const k in doing) delete doing[k];
   ROOMS.filter((r) => r.from != null).sort(() => Math.random() - 0.5).slice(0, 4).forEach((r) => pickAct(aid(r, Math.floor(Math.random() * teams[r.id].length)), false));   // a few start on a break
@@ -795,7 +795,8 @@ function renderOffice(s) {
   if (!officeBuilt || JSON.stringify(Object.fromEntries(ROOMS.map((r) => [r.id, teamOf(r, s)]))) !== teamKey) buildOffice(s);
   const st = ROOMS.map((r) => roomStatus(r, s));
   const job = (s.progress && s.progress.running) ? s.progress : (s.test && s.test.running) ? s.test : null;
-  let pkgAt = null;
+  const testJob = (s.test && s.test.running) ? s.test : null, realJob = (s.progress && s.progress.running) ? s.progress : null;
+  let pkgAt = null, testAt = null;
   noteNewOrders(s);
   const closing = afterHours(s), firstDraw = !Object.keys(agentAt).length;
   ROOMS.forEach((r, i) => {
@@ -834,7 +835,11 @@ function renderOffice(s) {
       else if (d) { act = ACTS[d.act]; pos = act.spots[d.slot]; zn = act.zone; }
       moveAgent(id, pos[0], pos[1], zn, act);
     });
-    if (cls === "busy" && r.from != null) { const [dx, dy] = desk(r); pkgAt = ISO(dx + 20, dy + 14, 26); }
+    if (r.from != null) {   // 🎬 on the desk of the team with the real video, 🧪 on the desk of the team with a test video
+      const [dx, dy] = desk(r), has = (j) => j && Number(j.percent || 0) >= r.from && Number(j.percent || 0) < r.to;
+      if (has(realJob)) pkgAt = ISO(dx + 20, dy + 14, 26);
+      if (has(testJob)) testAt = ISO(dx + (has(realJob) ? 44 : 20), dy + 14, 26);
+    }
   });
   // lights: off once everyone has had time to walk out, on again as soon as someone is back
   const empty = Object.values(agentAt).every((a) => a.zone === HOME);
@@ -843,13 +848,17 @@ function renderOffice(s) {
   $("#officeMap").classList.toggle("night", lightsOff);
   const pkg = $("#pkg");
   if (pkgAt) { pkg.style.transform = `translate(${pkgAt[0]}px, ${pkgAt[1]}px)`; pkg.setAttribute("opacity", "1"); } else pkg.setAttribute("opacity", "0");
-  const key = JSON.stringify([st, roomSel, job && [job.stage, job.topic], s.next && s.next.start, s.setup.staff, closing, empty, lightsOff]);
+  const pkg2 = $("#pkg2");
+  if (testAt) { pkg2.style.transform = `translate(${testAt[0]}px, ${testAt[1]}px)`; pkg2.setAttribute("opacity", "1"); } else pkg2.setAttribute("opacity", "0");
+  const key = JSON.stringify([st, roomSel, job && [job.stage, job.topic], testJob && [testJob.stage, testJob.topic], s.next && s.next.start, s.setup.staff, closing, empty, lightsOff]);
   if (key !== officeKey) {
     officeKey = key;
-    const busy = ROOMS.find((r, i) => st[i].cls === "busy" && r.from != null);
-    $("#officeBanner").innerHTML = `${job ? `<span>🎬 <b>${esc(busy ? `${whoOf(busy, s)} in ${busy.name}` : "Working")}</b>: ${esc(job.stage || "")}${job.topic ? ` · ${esc(job.topic)}` : ""}</span>`
+    const roomOf = (j) => j && ROOMS.find((r) => r.from != null && Number(j.percent || 0) >= r.from && Number(j.percent || 0) < r.to);
+    const busy = roomOf(realJob), testRoom = roomOf(testJob);
+    const line = (icon, j, room, note) => `<span>${icon} ${note}<b>${esc(room ? `${whoOf(room, s)} in ${room.name}` : "Working")}</b>: ${esc(j.stage || "")}${j.topic ? ` · ${esc(j.topic)}` : ""}</span>`;
+    $("#officeBanner").innerHTML = `${job ? `${realJob ? line("🎬", realJob, busy, "") : ""}${testJob ? line("🧪", testJob, testRoom, "Test video (will not be posted). ") : ""}`
       : `<span>${lightsOff ? "🌙 <b>The office is closed.</b> Everyone has gone home and the lights are off." : closing && empty ? "<b>The last person is leaving.</b>" : closing ? "<b>Work is done for today.</b> People are heading home." : "<b>The office is quiet.</b>"} ${s.next ? `Next video starts ${until(s.next.start)}.` : "No video is scheduled."}</span>`}
-      <span class="legend"><span><i style="background:var(--amber)"></i>The team working on the video</span><span><i style="background:var(--muted)"></i>Everyone else: at their desks, a few on a break</span><span>🎬 The video</span></span>`;
+      <span class="legend"><span><i style="background:var(--amber)"></i>The team working on the video</span><span><i style="background:var(--muted)"></i>Everyone else: at their desks, a few on a break</span><span>🎬 The video</span><span>🧪 A test video</span></span>`;
     $("#roomChips").innerHTML = ROOMS.map((r, i) => `<button data-room="${r.id}" class="${st[i].cls} ${roomSel === r.id ? "sel" : ""}"><i style="background:${r.color}"></i>${esc(r.name)}${r.id === "ceo" ? "" : ` · ${esc(whoOf(r, s))}${teamOf(r, s).length > 1 ? ` +${teamOf(r, s).length - 1}` : ""}`} <span>${esc(st[i].text)}</span></button>`).join("");
     const r = ROOMS.find((x) => x.id === roomSel);
     $("#roomHead").innerHTML = r ? `<div><h3>${esc(r.name)}</h3><div class="about">${r.id === "ceo" ? "" : `<b style="color:var(--ink)">${esc(whoOf(r, s))}</b>, ${esc(r.tag)}${teamOf(r, s).length > 1 ? `, with ${esc(teamOf(r, s).slice(1).join(" and "))}` : ""}. `}${esc(r.about)}</div></div><button data-room="floor">◀ Whole office</button>` : "";
@@ -881,7 +890,10 @@ function roomStatus(r, s) {
   const W = s.weekly || { weeks: [] };
   if (r.from != null) {
     const pct = p ? Number(p.percent || 0) : -1;
-    if (p && pct >= r.from && pct < r.to) return { cls: "busy", text: `${p.stage || "Working"}${p.isTest ? " (test video)" : ""}` };
+    const tp = p && !p.isTest && s.test && s.test.running ? Number(s.test.percent || 0) : -1;   // a test video made next to the real one
+    const testHere = tp >= r.from && tp < r.to;
+    if (p && pct >= r.from && pct < r.to) return { cls: "busy", text: `${p.stage || "Working"}${p.isTest ? " (test video)" : testHere ? " · a test video too" : ""}` };
+    if (testHere) return { cls: "busy", text: `${s.test.stage || "Working"} (test video)` };
     if (p && pct >= r.to) return { cls: "done", text: "✓ Done for this video" };
     if (p) return { cls: "", text: "Waiting for its turn" };
     if (r.id === "publishing") { const n = (s.slots || []).filter((x) => x.status === "posted" || x.status === "scheduled").length; return { cls: "", text: `${n} of ${(s.slots || []).length} posted today` }; }
