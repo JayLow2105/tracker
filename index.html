@@ -58,6 +58,7 @@ h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: v
 .badge.failed, .badge.missed { background: var(--red-soft); color: var(--red); }
 .badge.running, .badge.disaster { background: var(--amber-soft); color: var(--amber); }
 .badge.made, .badge.scheduled, .badge.funny { background: var(--blue-soft); color: var(--blue); }
+.badge.history { background: var(--green-soft); color: var(--green); }
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .stat { padding: 12px 14px; }
 .stat b { font-size: 24px; font-weight: 800; display: block; }
@@ -370,7 +371,7 @@ function renderPerf(s) {
     <td>${r.drop_at_s == null ? "–" : `0:${String(r.drop_at_s).padStart(2, "0")}`}</td><td>${r.comments}</td><td>${r.shares}</td><td>${r.followers}</td></tr>`).join("");
   el.innerHTML = `${p.notes.length ? `<div class="card"><ul class="perf-notes">${p.notes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
     <div class="stats" style="margin-top:12px">${tiles.map(([b, l]) => `<div class="card stat"><b>${esc(b)}</b><span>${l}</span></div>`).join("")}</div>
-    <div class="perf-groups">${grp("Disaster or funny", p.kinds)}${grp("Post time", p.slots)}</div>
+    <div class="perf-groups">${grp("Video type", p.kinds)}${grp("Post time", p.slots)}</div>
     <div class="card" style="margin-top:12px"><div class="sub">Videos, newest first. "Watch" is the average watch time, "to end" is the share who watched the whole video (green 20%+, red under 10%), "most leave" is when most viewers swiped away. Numbers from TikTok Studio, read ${p.updated ? esc(p.updated.replace("T", " ").slice(0, 16)) : "–"}. Comparisons leave out videos under a day old.</div>
     <div class="tbl-wrap"><table class="perf"><tr><th>Video</th><th>kind</th><th>time</th><th>views</th><th>likes</th><th>watch</th><th>to end</th><th>most leave</th><th>comments</th><th>shares</th><th>followers</th></tr>${rows}</table></div>
     ${p.rows.length > PERF_ROWS ? `<div class="row" style="margin-top:12px"><button data-perf-all>${perfAll ? `Show the newest ${PERF_ROWS} only` : `Show all ${p.rows.length} videos`}</button></div>` : ""}</div>`;
@@ -564,7 +565,7 @@ function renderWeek(s) {
     ${worst ? `<h2>Least popular this week</h2><div class="wk-vids">${worst}</div>` : ""}
     ${!best && s0.videos ? `<div class="card sub" style="margin-top:12px">Not enough videos with a day of numbers yet to pick the most and least popular.</div>` : ""}
     ${reviewHtml}
-    ${w.kinds.length || w.slots.length ? `<h2>Compared</h2><div class="perf-groups" style="margin-top:0">${grp("Disaster or funny", w.kinds)}${grp("Post time", w.slots)}</div>` : ""}
+    ${w.kinds.length || w.slots.length ? `<h2>Compared</h2><div class="perf-groups" style="margin-top:0">${grp("Video type", w.kinds)}${grp("Post time", w.slots)}</div>` : ""}
     <h2>Every video this week</h2>
     <div class="card"><div class="sub">Most and least popular are ranked by total time watched (views × average watch time), which is what TikTok rewards. "Watch" is the average watch time, "to end" the share who watched the whole video (green 20%+, red under 10%), "most leave" when most viewers swiped away. Videos under a day old are left out of the comparisons.</div>
     <div class="tbl-wrap"><table class="perf"><tr><th>Video</th><th>kind</th><th>day</th><th>time</th><th>views</th><th>likes</th><th>watch</th><th>to end</th><th>most leave</th><th>comments</th></tr>${rows}</table></div></div>`;
