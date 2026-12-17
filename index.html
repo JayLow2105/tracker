@@ -55,6 +55,7 @@ h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: v
 .badge { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 3px 8px; border-radius: 6px; background: var(--grey-soft); color: var(--muted); }
 .badge.test { background: var(--grey-soft); color: var(--ink); outline: 1px dashed var(--muted); }
 .badge.posted { background: var(--green-soft); color: var(--green); }
+a.badge { text-decoration: none; }
 .badge.failed, .badge.missed { background: var(--red-soft); color: var(--red); }
 .badge.running, .badge.disaster { background: var(--amber-soft); color: var(--amber); }
 .badge.made, .badge.scheduled, .badge.funny { background: var(--blue-soft); color: var(--blue); }
@@ -394,6 +395,7 @@ function renderVideos(force) {
   if (k === videosKey && !force) return;
   videosKey = k; texts = {};
   const statusLabel = { posted: "Posted to TikTok", scheduled: "Scheduled in TikTok", failed: "TikTok post failed", made: "Made, not posted", test: "Test, not posted" };
+  const ytLabel = { posted: "On YouTube", scheduled: "Scheduled in YouTube", failed: "YouTube upload failed" };
   $("#videos").innerHTML = (libAll ? list : list.slice(0, LIB_ROWS)).map((v, i) => {
     if (v.status === "skipped") return `<div class="card small-row"><span class="badge">Skipped</span> ${esc(dayLabel(v.created))} · ${esc(v.topic)}<br>${esc(v.detail)}</div>`;
     texts[i] = { title: v.title, description: v.description, tags: v.tags, caption: v.caption, file: v.file };
@@ -402,7 +404,7 @@ function renderVideos(force) {
     const when = v.scheduled_for ? (v.status === "scheduled" ? "Posts " : "Posted ") + dayLabel(v.scheduled_for) : dayLabel(v.created);
     return `<div class="card video">${thumb}<div>
       <h3>${esc(v.title)}</h3>
-      <div class="row"><span class="when">${esc(when)}</span>${kindBadge(v.kind)}<span class="badge ${v.status}">${statusLabel[v.status]}</span></div>
+      <div class="row"><span class="when">${esc(when)}</span>${kindBadge(v.kind)}<span class="badge ${v.status}">${statusLabel[v.status]}</span>${v.youtube ? `<a class="badge ${v.youtube}" ${v.youtube_url ? `href="${esc(v.youtube_url)}" target="_blank" rel="noopener"` : ""}>${ytLabel[v.youtube]}</a>` : ""}</div>
       ${v.detail ? `<div class="err">${esc(v.detail)}</div>` : ""}
       <div class="row actions"><button class="primary" data-share="${i}" ${dis}>Save to phone</button>
         <button data-copy="title" data-i="${i}">Copy title</button><button data-copy="description" data-i="${i}">Copy description</button>
