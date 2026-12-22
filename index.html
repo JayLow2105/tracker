@@ -405,7 +405,7 @@ function renderVideos(force) {
     const when = v.scheduled_for ? (v.status === "scheduled" ? "Posts " : "Posted ") + dayLabel(v.scheduled_for) : dayLabel(v.created);
     return `<div class="card video">${thumb}<div>
       <h3>${esc(v.title)}</h3>
-      <div class="row"><span class="when">${esc(when)}</span>${kindBadge(v.kind)}<span class="badge ${v.status}">${statusLabel[v.status]}</span>${v.youtube ? `<a class="badge ${v.youtube}" ${v.youtube_url ? `href="${esc(v.youtube_url)}" target="_blank" rel="noopener"` : ""}>${ytLabel[v.youtube]}</a>` : ""}</div>
+      <div class="row"><span class="when">${esc(when)}</span>${kindBadge(v.kind)}<span class="badge ${v.status}">${statusLabel[v.status]}</span>${v.unseen ? `<span class="badge failed" title="Public, but TikTok showed it to almost nobody a day after posting. Check the post in the TikTok app: it may say it is not eligible for the For You feed.">TikTok not showing it</span>` : ""}${v.youtube ? `<a class="badge ${v.youtube}" ${v.youtube_url ? `href="${esc(v.youtube_url)}" target="_blank" rel="noopener"` : ""}>${ytLabel[v.youtube]}${v.yt_views != null ? ` · ${v.yt_views.toLocaleString()} views` : ""}</a>` : ""}</div>
       ${v.detail ? `<div class="err">${esc(v.detail)}</div>` : ""}
       <div class="row actions"><button class="primary" data-share="${i}" ${dis}>Save to phone</button>
         <button data-copy="title" data-i="${i}">Copy title</button><button data-copy="description" data-i="${i}">Copy description</button>
